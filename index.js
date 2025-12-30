@@ -9,7 +9,13 @@ const User = require('./models/user');
 const app = express();
 
 // --- Middleware ---
-app.use(cors());
+// CORS Fix: Production mein requests allow karne ke liye '*' ya specific Netlify URL dalo
+app.use(cors({
+  origin: '*', 
+  methods: ["GET", "POST", "PUT", "DELETE"],
+  credentials: true
+}));
+
 // Base64 images aur bade data ke liye limit
 app.use(express.json({ limit: '10mb' })); 
 app.use(express.urlencoded({ limit: '10mb', extended: true }));
@@ -18,6 +24,11 @@ app.use(express.urlencoded({ limit: '10mb', extended: true }));
 mongoose.connect(process.env.MONGO_URI)
   .then(() => console.log("✅ MongoDB Connected!"))
   .catch((err) => console.log("❌ MongoDB Error:", err));
+
+// Root route (Testing ke liye ki backend live hai ya nahi)
+app.get('/', (req, res) => {
+  res.send("No Limit Gym Backend is Live and Running!");
+});
 
 // --- 1. SIGNUP API ---
 app.post('/api/auth/signup', async (req, res) => {
@@ -44,24 +55,21 @@ app.post('/api/auth/signup', async (req, res) => {
     }
 });
 
-// --- 2. LOGIN API (Added Fix for 404) ---
+// --- 2. LOGIN API ---
 app.post('/api/auth/login', async (req, res) => {
     try {
         const { email, password } = req.body;
 
-        // User dhundein
         const user = await User.findOne({ email });
         if (!user) {
             return res.status(400).json({ message: "Bhai, ye email register nahi hai!" });
         }
 
-        // Password match check karein
         const isMatch = await bcrypt.compare(password, user.password);
         if (!isMatch) {
             return res.status(400).json({ message: "Password galat hai!" });
         }
 
-        // JWT Token generate karein
         const token = jwt.sign(
             { id: user._id, role: user.role }, 
             process.env.JWT_SECRET || 'secretkey123', 
@@ -103,7 +111,8 @@ app.delete('/api/auth/users/:id', async (req, res) => {
 });
 
 // --- Server Startup ---
-const PORT = 5000;
+// Render hamesha apna port process.env.PORT se deta hai
+const PORT = process.env.PORT || 5000; 
 app.listen(PORT, () => {
     console.log(`🚀 No Limit Backend running on port ${PORT}`);
 });
