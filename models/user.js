@@ -5,9 +5,12 @@ const UserSchema = new mongoose.Schema({
     email: { type: String, required: true, unique: true },
     password: { type: String, required: true },
     role: { type: String, enum: ['user', 'trainer', 'admin'], default: 'user' },
-    // SelectWorkout page ke trainers ke liye
-    specialization: { type: String }, 
-    image: { type: String }
+    // Trainer profile fields
+    specialization: { type: String },
+    image: { type: String },
+    bio: { type: String, default: '' },
+    experience: { type: String, default: '' },
+    rating: { type: Number, default: 4.5 }
 });
 
 module.exports = mongoose.model('User', UserSchema);
